@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOVA RACING</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+
+h1{
+ color:#42d9ff;
+ margin:12px;
+}
+
+.info{
+ display:flex;
+ justify-content:space-around;
+ flex-wrap:wrap;
+ gap:8px;
+ padding:10px;
+ background:#18263c;
+}
+
+canvas{
+ display:block;
+ width:100%;
+ max-width:360px;
+ height:auto;
+ margin:12px auto;
+ border:3px solid #42d9ff;
+ border-radius:8px;
+ background:#080d20;
+}
+
+button{
+ background:#087ea4;
+ color:white;
+ border:none;
+ padding:12px 17px;
+ margin:5px;
+ border-radius:8px;
+ font-size:15px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+button:active{
+ background:#42d9ff;
+}
+
+.controls button{
+ width:110px;
+ font-size:22px;
+}
+
+.panel{
+ background:#18263c;
+ margin:12px;
+ padding:12px;
+ border-radius:12px;
+}
+
+.overlay{
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,.88);
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ z-index:10;
+}
+
+.box{
+ background:#18263c;
+ padding:25px;
+ border:2px solid #42d9ff;
+ border-radius:15px;
+ width:85%;
+ max-width:330px;
+}
+
+.hidden{
+ display:none;
+}
+
+ol{
+ text-align:left;
+ display:inline-block;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏎️ NOVA RACING</h1>
+
+<div class="info">
+ <span>🏆 Score: <b id="score">0</b></span>
+ <span>⭐ Level: <b id="level">1</b></span>
+ <span>🥇 Best: <b id="best">0</b></span>
+ <span>🪙 Coins: <b id="coins">0</b></span>
+</div>
+
+<canvas id="game" width="360" height="550"></canvas>
+
+<div class="controls">
+ <button id="left">⬅ LEFT</button>
+ <button id="right">RIGHT ➡</button>
+</div>
+
+<div>
+ <button id="boost">⚡ SPEED BOOST</button>
+ <button id="shield">🛡️ SHIELD</button>
+ <button id="soundBtn">🔊 SOUND ON</button>
+</div>
+
+<div class="panel">
+ <h2>🚘 CAR SHOP</h2>
+ <button onclick="selectCar('#42d9ff',0)">Blue FREE</button>
+ <button onclick="selectCar('#ff3030',50)">Red 50</button>
+ <button onclick="selectCar('#ffd700',100)">Gold 100</button>
+ <button onclick="selectCar('#bd55ff',200)">Purple 200</button>
+ <button onclick="selectCar('#ffffff',500)">VIP 500</button>
+</div>
+
+<div class="panel">
+ <h2>🎁 DAILY REWARD</h2>
+ <button id="rewardBtn">CLAIM 50 COINS</button>
+</div>
+
+<div class="panel">
+ <h2>👤 PLAYER PROFILE</h2>
+ <p>Username: Player</p>
+ <p>🏆 Best Score: <span id="profileBest">0</span></p>
+ <p>🪙 Total Coins: <span id="profileCoins">0</span></p>
+ <p>⭐ Level: <span id="profileLevel">1</span></p>
+</div>
+
+<div class="panel">
+ <h2>🏆 NOVA LEADERBOARD</h2>
+ <ol id="leaderboardList"></ol>
+</div>
+
+<div id="home" class="overlay">
+ <div class="box">
+  <h1>🏎️ NOVA RACING</h1>
+  <p>Ready to Race?</p>
+  <button id="playBtn">▶ PLAY NOW</button>
+ </div>
+</div>
+
+<div id="gameOver" class="overlay hidden">
+ <div class="box">
+  <h1>GAME OVER</h1>
+  <h2 id="finalScore">Score: 0</h2>
+  <button id="restartBtn">🔄 PLAY AGAIN</button>
+ </div>
+</div>
+
+<script>
+
+// GAME SETUP
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let score=0;
+let coins=Number(localStorage.getItem("novaCoins"))||0;
+let best=Number(localStorage.getItem("novaBest"))||0;
+
+let running=false;
+let animation=null;
+let frame=0;
+let speed=4;
+
+let boostUntil=0;
+let shieldUntil=0;
+
+let soundOn=true;
+let audioCtx=null;
+
+let traffic=[];
+let coinItems=[];
+
+let carColor=localStorage.getItem("novaCar")||"#42d9ff";
+
+let car={
+ x:155,
+ y:455,
+ w:45,
+ h:75
+};
+
+let leftPressed=false;
+let rightPressed=false;
+
+
+// SOUND
+
+function playSound(frequency,duration){
+
+ if(!soundOn)return;
+
+ try{
+
+  audioCtx=audioCtx||new(
+   window.AudioContext||window.webkitAudioContext
+  )();
+
+  if(audioCtx.state==="suspended"){
+   audioCtx.resume();
+  }
+
+  const oscillator=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+
+  oscillator.type="triangle";
+  oscillator.frequency.value=frequency;
+
+  oscillator.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  gain.gain.setValueAtTime(0.001,audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(
+   0.06,audioCtx.currentTime+0.03
+  );
+
+  gain.gain.exponentialRampToValueAtTime(
+   0.001,audioCtx.currentTime+duration
+  );
+
+  oscillator.start();
+  oscillator.stop(audioCtx.currentTime+duration);
+
+ }catch(e){}
+}
+
+document.getElementById("soundBtn").onclick=function(){
+
+ soundOn=!soundOn;
+
+ this.innerText=soundOn?"🔊 SOUND ON":"🔇 SOUND OFF";
+
+};
+
+
+// INFORMATION
+
+function updateInfo(){
+
+ document.getElementById("score").innerText=score;
+ document.getElementById("coins").innerText=coins;
+ document.getElementById("best").innerText=best;
+
+ let currentLevel=Math.min(5,Math.floor(score/100)+1);
+
+ document.getElementById("level").innerText=currentLevel;
+
+ updateProfile();
+}
+
+function updateProfile(){
+
+ document.getElementById("profileBest").innerText=best;
+ document.getElementById("profileCoins").innerText=coins;
+
+ document.getElementById("profileLevel").innerText=
+ Math.min(5,Math.floor(score/100)+1);
+}
+
+
+// CAR SHOP
+
+function selectCar(color,price){
+
+ let key="owned_"+color;
+
+ if(!localStorage.getItem(key)){
+
+  if(price>coins){
+   alert("Not enough coins!");
+   return;
+  }
+
+  coins-=price;
+  localStorage.setItem("novaCoins",coins);
+  localStorage.setItem(key,"yes");
+
+ }else if(price===0){
+
+  localStorage.setItem(key,"yes");
+
+ }
+
+ carColor=color;
+
+ localStorage.setItem("novaCar",color);
+
+ updateInfo();
+
+ alert("Car selected!");
+
+}
+
+
+// DAILY REWARD
+
+function claimDailyReward(){
+
+ let today=new Date().toDateString();
+
+ if(localStorage.getItem("novaDailyReward")===today){
+
+  alert("Daily reward already claimed!");
+  return;
+
+ }
+
+ coins+=50;
+
+ localStorage.setItem("novaCoins",coins);
+ localStorage.setItem("novaDailyReward",today);
+
+ updateInfo();
+
+ alert("50 Coins Received!");
+
+}
+
+document.getElementById("rewardBtn").onclick=claimDailyReward;
+
+
+// LEADERBOARD
+
+function saveLeaderboard(){
+
+ let scores=JSON.parse(
+  localStorage.getItem("novaLeaderboard")||"[]"
+ );
+
+ scores.push({
+  name:"Player",
+  score:score
+ });
+
+ scores.sort((a,b)=>b.score-a.score);
+
+ scores=scores.slice(0,10);
+
+ localStorage.setItem(
+  "novaLeaderboard",
+  JSON.stringify(scores)
+ );
+
+ showLeaderboard();
+}
+
+function showLeaderboard(){
+
+ let scores=JSON.parse(
+  localStorage.getItem("novaLeaderboard")||"[]"
+ );
+
+ let list=document.getElementById("leaderboardList");
+
+ list.innerHTML="";
+
+ scores.forEach(function(item){
+
+  let li=document.createElement("li");
+
+  li.textContent=item.name+" - "+item.score;
+
+  list.appendChild(li);
+
+ });
+
+}
+
+
+// DRAW ROAD
+
+function drawRoad(){
+
+ ctx.fillStyle="#080d20";
+ ctx.fillRect(0,0,360,550);
+
+ // Buildings
+
+ ctx.fillStyle="#111b38";
+ ctx.fillRect(0,0,30,550);
+ ctx.fillRect(330,0,30,550);
+
+ // Road
+
+ ctx.fillStyle="#252b3a";
+ ctx.fillRect(35,0,290,550);
+
+ // Neon borders
+
+ ctx.fillStyle="#42d9ff";
+ ctx.fillRect(35,0,4,550);
+ ctx.fillRect(321,0,4,550);
+
+ // Road lines
+
+ ctx.fillStyle="white";
+
+ for(let y=-30;y<550;y+=100){
+
+  ctx.fillRect(177,y+frame%100,6,45);
+
+ }
+
+ // Building lights
+
+ for(let y=20;y<550;y+=45){
+
+  ctx.fillStyle="#42d9ff";
+  ctx.fillRect(8,y,8,8);
+  ctx.fillRect(344,y+15,8,8);
+
+ }
+
+}
+
+
+// DRAW CAR
+
+function drawCar(x,y,color){
+
+ ctx.fillStyle=color;
+
+ ctx.fillRect(x,y,45,75);
+
+ ctx.fillStyle="#111";
+
+ ctx.fillRect(x+7,y+12,31,18);
+
+ ctx.fillRect(x+7,y+48,31,15);
+
+ ctx.fillStyle="#111";
+
+ ctx.fillRect(x-5,y+12,6,18);
+ ctx.fillRect(x+44,y+12,6,18);
+
+ ctx.fillRect(x-5,y+48,6,18);
+ ctx.fillRect(x+44,y+48,6,18);
+
+ ctx.fillStyle="#fff";
+
+ ctx.fillRect(x+7,y+3,8,5);
+ ctx.fillRect(x+30,y+3,8,5);
+
+}
+
+
+// TRAFFIC
+
+function createTraffic(){
+
+ if(frame%65===0){
+
+  const lanes=[65,155,250];
+
+  const x=lanes[Math.floor(Math.random()*3)];
+
+  const colors=["#ff3030","#ffd700","#bd55ff","#eeeeee"];
+
+  traffic.push({
+
+   x:x,
+   y:-80,
+   w:45,
+   h:75,
+   color:colors[Math.floor(Math.random()*colors.length)]
+
+  });
+
+ }
+
+}
+
+
+// COINS
+
+function createCoins(){
+
+ if(frame%100===0){
+
+  const lanes=[78,168,258];
+
+  coinItems.push({
+
+   x:lanes[Math.floor(Math.random()*3)],
+   y:-30
+
+  });
+
+ }
+
+}
+
+
+// MOVE OBJECTS
+
+function moveObjects(){
+
+ for(let t of traffic){
+
+  t.y+=speed;
+
+ }
+
+ for(let c of coinItems){
+
+  c.y+=speed;
+
+ }
+
+ traffic=traffic.filter(t=>t.y<570);
+ coinItems=coinItems.filter(c=>c.y<570);
+
+}
+
+
+// COLLISION
+
+function collision(a,b){
+
+ return(
+  a.x<b.x+b.w &&
+  a.x+a.w>b.x &&
+  a.y<b.y+b.h &&
+  a.y+a.h>b.y
+ );
+
+}
+
+function checkCollisions(){
+
+ for(let i=traffic.length-1;i>=0;i--){
+
+  if(collision(car,traffic[i])){
+
+   if(Date.now()<shieldUntil){
+
+    traffic.splice(i,1);
+
+   }else{
+
+    endGame();
+    return;
+
+   }
+
+  }
+
+ }
+
+ for(let i=coinItems.length-1;i>=0;i--){
+
+  let c=coinItems[i];
+
+  if(collision(car,{
+
+   x:c.x,
+   y:c.y,
+   w:18,
+   h:18
+
+  })){
+
+   coins++;
+
+   localStorage.setItem("novaCoins",coins);
+
+   coinItems.splice(i,1);
+
+  }
+
+ }
+
+}
+
+
+// DRAW OBJECTS
+
+function drawObjects(){
+
+ traffic.forEach(t=>{
+
+  drawCar(t.x,t.y,t.color);
+
+ });
+
+ coinItems.forEach(c=>{
+
+  ctx.fillStyle="#ffd700";
+
+  ctx.beginPath();
+  ctx.arc(c.x,c.y,10,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#111";
+  ctx.font="12px Arial";
+  ctx.fillText("$",c.x-4,c.y+4);
+
+ });
+
+}
+
+
+// MAIN GAME LOOP
+
+function gameLoop(){
+
+ if(!running)return;
+
+ ctx.clearRect(0,0,360,550);
+
+ frame++;
+
+ // Engine sound
+
+ if(frame%45===0){
+
+  playSound(120,0.08);
+
+ }
+
+ // Level and speed
+
+ let currentLevel=Math.min(5,Math.floor(score/100)+1);
+
+ speed=4+(currentLevel-1)*1.5;
+
+ if(Date.now()<boostUntil){
+
+  speed*=2;
+
+ }
+
+ // Player movement
+
+ if(leftPressed)car.x-=6;
+ if(rightPressed)car.x+=6;
+
+ car.x=Math.max(43,Math.min(272,car.x));
+
+ drawRoad();
+
+ createTraffic();
+ createCoins();
+
+ moveObjects();
+
+ checkCollisions();
+
+ if(!running)return;
+
+ drawObjects();
+
+ drawCar(car.x,car.y,carColor);
+
+ // Shield effect
+
+ if(Date.now()<shieldUntil){
+
+  ctx.strokeStyle="#42d9ff";
+  ctx.lineWidth=4;
+
+  ctx.strokeRect(
+   car.x-8,
+   car.y-8,
+   car.w+16,
+   car.h+16
+  );
+
+ }
+
+ // Score
+
+ if(frame%10===0){
+
+  score++;
+
+ }
+
+ updateInfo();
+
+ animation=requestAnimationFrame(gameLoop);
+
+}
+
+
+// START GAME
+
+function startGame(){
+
+ if(running)return;
+
+ score=0;
+ frame=0;
+
+ speed=4;
+
+ traffic=[];
+ coinItems=[];
+
+ boostUntil=0;
+ shieldUntil=0;
+
+ car.x=155;
+
+ leftPressed=false;
+ rightPressed=false;
+
+ running=true;
+
+ document.getElementById("home").classList.add("hidden");
+
+ document.getElementById("gameOver").classList.add("hidden");
+
+ updateInfo();
+
+ cancelAnimationFrame(animation);
+
+ gameLoop();
+
+}
+
+
+// END GAME
+
+function endGame(){
+
+ if(!running)return;
+
+ running=false;
+
+ cancelAnimationFrame(animation);
+
+ playSound(80,0.4);
+
+ if(score>best){
+
+  best=score;
+
+  localStorage.setItem("novaBest",best);
+
+ }
+
+ saveLeaderboard();
+
+ updateInfo();
+
+ document.getElementById("finalScore").innerText="Score: "+score;
+
+ document.getElementById("gameOver").classList.remove("hidden");
+
+}
+
+
+// BUTTONS
+
+document.getElementById("playBtn").addEventListener(
+ "click",startGame
+);
+
+document.getElementById("restartBtn").addEventListener(
+ "click",startGame
+);
+
+
+// TOUCH CONTROLS
+
+function setupControl(id,direction){
+
+ const button=document.getElementById(id);
+
+ button.addEventListener("pointerdown",function(e){
+
+  e.preventDefault();
+
+  if(direction==="left")leftPressed=true;
+  else rightPressed=true;
+
+ });
+
+ function release(){
+
+  if(direction==="left")leftPressed=false;
+  else rightPressed=false;
+
+ }
+
+ button.addEventListener("pointerup",release);
+ button.addEventListener("pointercancel",release);
+ button.addEventListener("pointerleave",release);
+
+}
+
+setupControl("left","left");
+setupControl("right","right");
+
+
+// KEYBOARD CONTROLS
+
+document.addEventListener("keydown",function(e){
+
+ if(e.key==="ArrowLeft")leftPressed=true;
+ if(e.key==="ArrowRight")rightPressed=true;
+
+});
+
+document.addEventListener("keyup",function(e){
+
+ if(e.key==="ArrowLeft")leftPressed=false;
+ if(e.key==="ArrowRight")rightPressed=false;
+
+});
+
+
+// BOOST
+
+document.getElementById("boost").onclick=function(){
+
+ if(!running)return;
+
+ boostUntil=Date.now()+5000;
+
+ playSound(500,0.2);
+
+};
+
+
+// SHIELD
+
+document.getElementById("shield").onclick=function(){
+
+ if(!running)return;
+
+ shieldUntil=Date.now()+5000;
+
+ playSound(300,0.2);
+
+};
+
+
+// INITIALIZE
+
+updateInfo();
+
+showLeaderboard();
+
+</script>
+
+</body>
+</html>
