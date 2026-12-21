@@ -1,0 +1,15 @@
+{
+  "name": "NOVA RACING",
+  "short_name": "NOVA RACING",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "images/nova-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
