@@ -1,3 +1,4 @@
+
 {
   "name": "NOVA RACING",
   "short_name": "NOVA RACING",
@@ -8,7 +9,7 @@
   "icons": [
     {
       "src": "images/nova-icon.png",
-      "sizes": "512x512",
+      "sizes": "1254x1254",
       "type": "image/png"
     }
   ]
