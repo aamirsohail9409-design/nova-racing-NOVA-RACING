@@ -1,16 +1,22 @@
-
 {
-  "name": "NOVA RACING",
-  "short_name": "NOVA RACING",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#101827",
-  "theme_color": "#101827",
-  "icons": [
-    {
-      "src": "images/nova-icon.png",
-      "sizes": "1254x1254",
-      "type": "image/png"
-    }
-  ]
+"name": "NOVA RACING",
+"short_name": "NOVA RACING",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"background_color": "#101827",
+"theme_color": "#101827",
+"orientation": "portrait",
+"icons": [
+{
+"src": "images/nova-icon-192.png",
+"sizes": "192x192",
+"type": "image/png"
+},
+{
+"src": "images/nova-icon-512.png",
+"sizes": "512x512",
+"type": "image/png"
+}
+]
 }
