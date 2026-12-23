@@ -1,4 +1,4 @@
-const CACHE_NAME = "nova-racing-v2";
+const CACHE_NAME = "nova-racing-v3";
 
 const FILES_TO_CACHE = [
   "./",
