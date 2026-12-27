@@ -731,7 +731,11 @@ function gameLoop(){
 function startGame(){
 
  if(running)return;
+let gamesPlayed = Number(localStorage.getItem("novaGamesPlayed") || 0);
 
+gamesPlayed++;
+
+localStorage.setItem("novaGamesPlayed", gamesPlayed);
  score=0;
  frame=0;
 
