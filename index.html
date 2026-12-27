@@ -354,7 +354,15 @@ function claimDailyReward(){
  localStorage.setItem("novaDailyReward",today);
 
  updateInfo();
+let carsCount = 1;
 
+["#ff3030","#ffd700","#bd55ff","#ffffff"].forEach(color => {
+ if(localStorage.getItem("owned_"+color)){
+  carsCount++;
+ }
+});
+
+document.getElementById("carsUnlocked").textContent = carsCount; yt
  alert("50 Coins Received!");
 
 }
