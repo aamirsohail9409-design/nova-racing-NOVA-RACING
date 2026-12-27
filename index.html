@@ -289,6 +289,13 @@ function updateInfo(){
  document.getElementById("level").innerText=currentLevel;
 
  updateProfile();
+ let rank = "Rookie";
+
+if(best >= 100) rank = "Pro";
+if(best >= 300) rank = "Expert";
+if(best >= 500) rank = "Legend";
+
+document.getElementById("playerRank").textContent = rank;
 }
 
 function updateProfile(){
