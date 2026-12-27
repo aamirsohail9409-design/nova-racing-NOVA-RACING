@@ -804,7 +804,16 @@ function endGame(){
  }
 
  saveLeaderboard();
+let achievements = 0;
 
+if(best >= 100) achievements++;
+if(best >= 300) achievements++;
+if(best >= 500) achievements++;
+if(best >= 1000) achievements++;
+
+localStorage.setItem("novaAchievements", achievements);
+
+document.getElementById("totalAchievements").textContent = achievements;
  updateInfo();
 
  document.getElementById("finalScore").innerText="Score: "+score;
