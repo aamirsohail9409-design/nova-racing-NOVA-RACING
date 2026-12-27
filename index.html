@@ -363,13 +363,13 @@ function claimDailyReward(){
  updateInfo();
 let carsCount = 1;
 
-["#ff3030","#ffd700","#bd55ff","#ffffff"].forEach(color => {
+["#ff3030","#ffd700","#bd55ff ,"#ffffff"].forEach(color => {
  if(localStorage.getItem("owned_"+color)){
   carsCount++;
  }
 });
 
-document.getElementById("carsUnlocked").textContent = carsCount; yt
+document.getElementById("carsUnlocked").textContent = carsCount; 
  alert("50 Coins Received!");
 
 }
