@@ -922,7 +922,11 @@ if ("serviceWorker" in navigator) {
   });
 }
 // INITIALIZE
+document.getElementById("totalGames").textContent =
+localStorage.getItem("novaGamesPlayed") || 0;
 
+document.getElementById("totalAchievements").textContent =
+localStorage.getItem("novaAchievements") || 0;
 updateInfo();
 
 showLeaderboard();
