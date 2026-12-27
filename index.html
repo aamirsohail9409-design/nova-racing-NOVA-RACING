@@ -736,6 +736,7 @@ let gamesPlayed = Number(localStorage.getItem("novaGamesPlayed") || 0);
 gamesPlayed++;
 
 localStorage.setItem("novaGamesPlayed", gamesPlayed);
+ document.getElementById("totalGames").textContent = gamesPlayed;
  score=0;
  frame=0;
 
